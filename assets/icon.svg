@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Calendar Header -->
+  <rect x="64" y="72" width="384" height="84" rx="28" fill="#2563eb"/>
+  <rect x="64" y="132" width="384" height="308" rx="28" fill="#f8fafc"/>
+  <!-- Shift Color Pills -->
+  <rect x="92" y="164" width="152" height="72" rx="16" fill="#fef08a" stroke="#eab308" stroke-width="4"/>
+  <text x="168" y="212" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="800" fill="#854d0e" text-anchor="middle">E早</text>
+  <rect x="268" y="164" width="152" height="72" rx="16" fill="#bfdbfe" stroke="#3b82f6" stroke-width="4"/>
+  <text x="344" y="212" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="800" fill="#1e40af" text-anchor="middle">遇D</text>
+  <rect x="92" y="256" width="152" height="72" rx="16" fill="#fbcfe8" stroke="#ec4899" stroke-width="4"/>
+  <text x="168" y="304" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="800" fill="#9d174d" text-anchor="middle">夜A</text>
+  <rect x="268" y="256" width="152" height="72" rx="16" fill="#bbf7d0" stroke="#22c55e" stroke-width="4"/>
+  <text x="344" y="304" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="800" fill="#166534" text-anchor="middle">常休</text>
+  <!-- Bottom Festive Bar -->
+  <rect x="92" y="348" width="328" height="62" rx="16" fill="#fee2e2"/>
+  <text x="256" y="390" font-family="system-ui, -apple-system, sans-serif" font-size="32" font-weight="800" fill="#b91c1c" text-anchor="middle">三班 × 四班對照</text>
+</svg>
