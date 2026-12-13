@@ -832,12 +832,12 @@
     if ('caches' in window) {
       caches.keys().then((keys) => {
         keys.forEach((k) => {
-          if (k !== 'workshift-pwa-v7') caches.delete(k);
+          if (k !== 'workshift-pwa-v8') caches.delete(k);
         });
       }).catch(() => {});
     }
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js?v=20261213v7').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=20261213v8').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     }
