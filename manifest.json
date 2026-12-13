@@ -1,0 +1,26 @@
+{
+  "name": "C中C輪班表｜三班三輪 × 四班三輪",
+  "short_name": "C中C輪班表",
+  "description": "三班三輪(EFG) × 四班三輪(ABCD)同班對照、常日放假與國定假日自動同步",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "zh-Hant-TW",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

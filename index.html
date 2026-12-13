@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>C中C輪班表｜三班三輪 × 四班三輪 × 常日假日</title>
+  <meta name="description" content="三班三輪(EFG)與四班三輪(ABCD)同班對照、常日班放假、農曆節氣與國定假日自動同步輪班行事曆" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- iOS PWA 主畫面全螢幕設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="C中C輪班表" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20261213v7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=20261213v7" />
+  <link rel="manifest" href="./manifest.json?v=20261213v7" />
+
+  <link rel="stylesheet" href="./css/styles.css?v=20261213v7" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 頂部導覽與主要股別設定列 -->
+    <header class="top-header">
+      <div class="header-main-row">
+        <button id="btnGroupPicker" class="group-selector-btn" type="button" aria-label="切換主要股別">
+          <span class="group-selector-label">主要股別</span>
+          <span id="currentGroupBadge" class="group-selector-value">E 股</span>
+          <span class="chevron">▾</span>
+        </button>
+
+        <div class="header-actions">
+          <button id="btnOpenSearch" class="action-chip" type="button">
+            <span class="chip-icon">🔍</span><span>查詢</span>
+          </button>
+          <button id="btnOpenWidget" class="action-chip action-chip-accent" type="button">
+            <span class="chip-icon">📱</span><span>iOS桌面</span>
+          </button>
+          <button id="btnOpenSync" class="action-chip" type="button" title="同步未來國定假日">
+            <span id="syncDot" class="sync-dot"></span><span>假日同步</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 開啟即見：今日即時狀態 + 常日放假 -->
+      <div class="status-dashboard">
+        <button id="todaySummaryCard" class="today-banner" type="button">
+          <div class="today-banner-left">
+            <span class="today-tag">今日</span>
+            <span id="todayDateText" class="today-date-text">--/-- (--)</span>
+          </div>
+          <div id="todayShiftSummary" class="today-shift-summary">
+            <!-- JS 動態填入：E中 · 遇C股 ｜ 常日上班 -->
+          </div>
+        </button>
+      </div>
+    </header>
+
+    <!-- 單月切換控制列 -->
+    <section class="month-nav-bar" aria-label="月份切換">
+      <button id="btnPrevMonth" class="month-arrow-btn" type="button" aria-label="上個月">◀</button>
+
+      <div class="month-title-group">
+        <button id="btnMonthYearPicker" class="month-title-btn" type="button">
+          <span id="currentYearMonthText">2026 年 12 月</span>
+          <span class="chevron-sm">▾</span>
+        </button>
+        <span id="monthHolidaySourceTag" class="holiday-source-pill">官方假日已核對</span>
+      </div>
+
+      <div class="month-right-controls">
+        <button id="btnJumpToday" class="btn-today-pill" type="button">今</button>
+        <button id="btnNextMonth" class="month-arrow-btn" type="button" aria-label="下個月">▶</button>
+      </div>
+    </section>
+
+    <!-- 視覺圖例列 -->
+    <div class="legend-bar">
+      <div class="legend-shifts">
+        <span class="leg-item"><i class="leg-dot shift-bg-night"></i>夜</span>
+        <span class="leg-item"><i class="leg-dot shift-bg-morning"></i>早</span>
+        <span class="leg-item"><i class="leg-dot shift-bg-afternoon"></i>中</span>
+        <span class="leg-item"><i class="leg-dot shift-bg-off"></i>休</span>
+      </div>
+      <div class="legend-notes">
+        <span id="legendOrderHint" class="leg-match">粗體彩底＝所選股別</span>
+        <span class="leg-reg">常休＝常日放假</span>
+      </div>
+    </div>
+
+    <!-- 星期標題列 -->
+    <div class="weekday-header" role="row">
+      <div class="wd-cell wd-weekend">日</div>
+      <div class="wd-cell">一</div>
+      <div class="wd-cell">二</div>
+      <div class="wd-cell">三</div>
+      <div class="wd-cell">四</div>
+      <div class="wd-cell">五</div>
+      <div class="wd-cell wd-weekend">六</div>
+    </div>
+
+    <!-- 單月行事曆主網格（支援左右滑動換月） -->
+    <main id="calendarSwipeArea" class="calendar-container">
+      <div id="calendarGrid" class="calendar-grid" role="grid" aria-label="單月輪班對照表">
+        <!-- JS 渲染當月格子 -->
+      </div>
+    </main>
+
+    <!-- 選中日期底部摘要列（點擊任一格即時顯示交接班與完整明細） -->
+    <footer id="selectedDayBar" class="selected-day-bar">
+      <!-- JS 動態更新選中日詳情 -->
+    </footer>
+  </div>
+
+  <!-- Modal 1: 主要股別快速設定 -->
+  <div id="modalGroup" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>設定主要股別</h3>
+        <button class="modal-close" data-close="modalGroup" type="button">✕</button>
+      </div>
+
+      <div class="group-grid-1" style="margin-bottom:8px;">
+        <button type="button" class="group-option-btn" data-group="EFG_ALL">
+          <strong>三班三輪(各股)</strong>
+        </button>
+      </div>
+      <div class="group-grid-3" id="efgGroupButtons" style="margin-bottom:14px;">
+        <button type="button" class="group-option-btn" data-group="E">
+          <strong>E 股</strong>
+        </button>
+        <button type="button" class="group-option-btn" data-group="F">
+          <strong>F 股</strong>
+        </button>
+        <button type="button" class="group-option-btn" data-group="G">
+          <strong>G 股</strong>
+        </button>
+      </div>
+
+      <div class="group-grid-1" style="margin-bottom:8px;">
+        <button type="button" class="group-option-btn" data-group="ABCD_ALL">
+          <strong>四班三輪(各股)</strong>
+        </button>
+      </div>
+      <div class="group-grid-4" id="abcdGroupButtons" style="margin-bottom:14px;">
+        <button type="button" class="group-option-btn" data-group="A">
+          <strong>A 股</strong>
+        </button>
+        <button type="button" class="group-option-btn" data-group="B">
+          <strong>B 股</strong>
+        </button>
+        <button type="button" class="group-option-btn" data-group="C">
+          <strong>C 股</strong>
+        </button>
+        <button type="button" class="group-option-btn" data-group="D">
+          <strong>D 股</strong>
+        </button>
+      </div>
+
+      <div class="group-grid-1">
+        <button type="button" class="group-option-btn" data-group="常日">
+          <strong>常日班</strong>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 快速跳轉年月 -->
+  <div id="modalMonthPicker" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>快速跳轉年 / 月</h3>
+        <button class="modal-close" data-close="modalMonthPicker" type="button">✕</button>
+      </div>
+      <div class="year-stepper">
+        <button id="btnPickerPrevYear" type="button" class="year-step-btn">◀ 去年</button>
+        <span id="pickerYearDisplay" class="picker-year-label">2026 年</span>
+        <button id="btnPickerNextYear" type="button" class="year-step-btn">明年 ▶</button>
+      </div>
+      <div id="pickerMonthGrid" class="month-picker-grid">
+        <!-- 1~12月按鈕 -->
+      </div>
+      <div class="quick-jump-shortcuts">
+        <button id="btnJump2026CNY" type="button" class="shortcut-btn">🧧 2026 過年 (2月)</button>
+        <button id="btnJump2027CNY" type="button" class="shortcut-btn">🧧 2027 過年 (2月)</button>
+        <button id="btnJump2028CNY" type="button" class="shortcut-btn">🧧 2028 過年 (1月)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: 單日完整對照與交接班詳情 -->
+  <div id="modalDayDetail" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">日期詳情</h3>
+        <button class="modal-close" data-close="modalDayDetail" type="button">✕</button>
+      </div>
+      <div id="detailModalBody" class="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 4: 多維度輪班與過年/國定假日查詢 -->
+  <div id="modalSearch" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h3>🔍 班表、過年與國定假日查詢</h3>
+        <button class="modal-close" data-close="modalSearch" type="button">✕</button>
+      </div>
+
+      <div class="search-controls">
+        <!-- 指定日期秒查 -->
+        <div class="direct-date-lookup">
+          <label for="inputDirectDate">指定日期直接跳轉：</label>
+          <div class="direct-date-row">
+            <input id="inputDirectDate" type="date" class="form-input" />
+            <button id="btnGoDirectDate" type="button" class="btn-primary-sm">前往查看</button>
+          </div>
+        </div>
+
+        <!-- 快捷篩選標籤 -->
+        <div class="quick-filter-pills">
+          <button type="button" class="q-pill active" data-preset="NEWYEAR">🧧 過年春節班表</button>
+          <button type="button" class="q-pill" data-preset="NATIONAL">🇹🇼 全年國定假日</button>
+          <button type="button" class="q-pill" data-preset="CUSTOM">⚙️ 條件組合篩選</button>
+        </div>
+
+        <div class="filter-form-grid">
+          <div class="filter-field">
+            <label for="searchYearSelect">年份</label>
+            <select id="searchYearSelect" class="form-select"></select>
+          </div>
+          <div class="filter-field">
+            <label for="searchMonthSelect">月份範圍</label>
+            <select id="searchMonthSelect" class="form-select">
+              <option value="ALL">整年 (1~12月)</option>
+              <option value="1">1 月</option>
+              <option value="2">2 月</option>
+              <option value="3">3 月</option>
+              <option value="4">4 月</option>
+              <option value="5">5 月</option>
+              <option value="6">6 月</option>
+              <option value="7">7 月</option>
+              <option value="8">8 月</option>
+              <option value="9">9 月</option>
+              <option value="10">10 月</option>
+              <option value="11">11 月</option>
+              <option value="12">12 月</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="searchMyShift">我的班別</label>
+            <select id="searchMyShift" class="form-select">
+              <option value="ALL">不限班別</option>
+              <option value="早">早班</option>
+              <option value="中">中班</option>
+              <option value="夜">夜班</option>
+              <option value="休">休假</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="searchMeetGroup">同班遇到股別</label>
+            <select id="searchMeetGroup" class="form-select">
+              <option value="ALL">不限股別</option>
+              <option value="A">遇 A 股 (四班)</option>
+              <option value="B">遇 B 股 (四班)</option>
+              <option value="C">遇 C 股 (四班)</option>
+              <option value="D">遇 D 股 (四班)</option>
+              <option value="E">遇 E 股 (三班)</option>
+              <option value="F">遇 F 股 (三班)</option>
+              <option value="G">遇 G 股 (三班)</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="searchHolidayType">常日 / 假日狀態</label>
+            <select id="searchHolidayType" class="form-select">
+              <option value="NEWYEAR">僅過年春節期間</option>
+              <option value="NATIONAL">國定假日與補假</option>
+              <option value="REGULAR_OFF">常日班放假日 (含例休)</option>
+              <option value="REGULAR_WORK">常日班上班日</option>
+              <option value="ALL">全部日期</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="searchKeyword">關鍵字 (如：中秋、除夕)</label>
+            <input id="searchKeyword" type="search" class="form-input" placeholder="輸入節日或日期..." />
+          </div>
+        </div>
+      </div>
+
+      <div id="searchResultCount" class="search-result-meta">共 0 筆符合</div>
+      <div id="searchResultsList" class="search-results-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: 未來國定假日自動同步與行事曆匯出入 -->
+  <div id="modalSync" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🔄 國定假日同步與行事曆</h3>
+        <button class="modal-close" data-close="modalSync" type="button">✕</button>
+      </div>
+
+      <div class="sync-status-box">
+        <div class="sync-status-row">
+          <span>目前已涵蓋官方假日年份：</span>
+          <strong id="syncCoveredYears">2025, 2026, 2027</strong>
+        </div>
+        <div class="sync-status-row">
+          <span>上次雲端檢查時間：</span>
+          <span id="syncLastTime">內建最新核對版</span>
+        </div>
+        <p class="sync-hint">
+          系統已內建 2025～2027 行政院人事行政總處核對假日（含勞動節與春節連假），並會在開啟時自動連線同步台灣開源政府行事曆資料庫；對於尚未公告之未來年份（如 2028+），亦內建農曆過年與「只補假不補班」法定推算引擎，待官方公告後一鍵自動覆蓋！
+        </p>
+        <button id="btnTriggerSyncNow" type="button" class="btn-primary-full">
+          🔄 立即連線同步最新國定假日
+        </button>
+        <div id="syncFeedbackMsg" class="sync-feedback"></div>
+      </div>
+
+      <div class="sync-extra-section">
+        <h4>📥 進階：手動匯入政府 / 公司 .ics 行事曆</h4>
+        <p class="sync-hint">若人事總處或公司發布新年度 `.ics` 行事曆檔，亦可直接選檔匯入覆蓋常日放假日：</p>
+        <input id="inputImportIcs" type="file" accept=".ics,text/calendar" class="file-input" />
+      </div>
+
+      <div class="sync-extra-section">
+        <h4>📅 匯出至 iPhone 內建行事曆 (.ics)</h4>
+        <p class="sync-hint">除了使用專屬 Scriptable 桌面小工具外，您也可以將整年輪班對照表匯入 iOS 內建行事曆：</p>
+        <button id="btnExportIcs" type="button" class="btn-secondary-full">
+          下載當年度輪班對照 .ics 行事曆
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 6: iOS 桌面小工具 (Scriptable) 與主畫面安裝精靈 -->
+  <div id="modalWidget" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-header">
+        <h3>📱 顯示在 iOS 桌面（免開 APP 秒看）</h3>
+        <button class="modal-close" data-close="modalWidget" type="button">✕</button>
+      </div>
+
+      <div class="widget-guide-body">
+        <div class="guide-card guide-card-highlight">
+          <div class="guide-badge">推薦方案 1：加入 iPhone 主畫面（獨立 1×1 APP 圖示）</div>
+          <h4>「C中C輪班表」專屬 LOGO＋全螢幕 APP（免開 Scriptable）</h4>
+          <p>直接以獨立 App 模式啟動，完全不顯示瀏覽器網址列、也不會跳回 All Scripts 清單，並支援離線秒開、永久記憶您的主要股別！</p>
+          <ol class="guide-steps">
+            <li>用 iPhone 的 <strong>Safari</strong> 開啟本永久網址。</li>
+            <li>點擊底部中間的 <strong>「分享」</strong> 按鈕（方框向上箭頭）。</li>
+            <li>往下滑點選 <strong>「加入主畫面」</strong> ➔ 確認名稱為「<strong>C中C輪班表</strong>」與專屬 1×1 LOGO ➔ 點右上角「<strong>新增</strong>」，即完成獨立全螢幕 APP 安裝！</li>
+          </ol>
+        </div>
+
+        <div class="guide-card">
+          <div class="guide-badge">推薦方案 2：原生 iOS 桌面小工具 (Widget)</div>
+          <h4>解鎖 iPhone 桌面直接看月曆／未來 4 天排班</h4>
+          <p>支援 <strong>小號 / 中號 / 大號月曆小工具</strong>（全自動依 iPhone 機型螢幕寬度撐滿），顯示今日與未來班別、同班遇到股別與紅字常日放假狀態，且自動同步最新國定假日！</p>
+
+          <ol class="guide-steps">
+            <li>在 iPhone App Store 免費下載 <strong>Scriptable</strong> App。</li>
+            <li>點擊下方按鈕<strong>一鍵複製專屬小工具程式碼</strong>（已自動帶入您目前設定的主要股別 <strong id="widgetGuideGroupName">E 股</strong>）。</li>
+            <li>打開 Scriptable ➔ 點右上角 <strong>「＋」</strong> ➔ 長按貼上程式碼 ➔ 點左上角 <strong>Done</strong>（可命名為「C中C輪班表」）。</li>
+            <li>回到 iPhone 桌面長按空白處 ➔ 點左上角 <strong>「編輯 / ＋」</strong> ➔ 搜尋 <strong>Scriptable</strong> ➔ 選擇<strong>中號</strong>或<strong>大號</strong>加入桌面！</li>
+            <li>長按桌面的小工具 ➔ <strong>編輯小工具</strong> ➔ Script 選擇剛剛建立的腳本即可！（若想臨時改看其他股，在 Parameter 填 <code>E</code> / <code>F</code> / <code>G</code> / <code>A</code>~<code>D</code> 即可）。</li>
+          </ol>
+
+          <div class="widget-action-row">
+            <button id="btnCopyWidgetCode" type="button" class="btn-primary-full">
+              📋 一鍵複製 iOS 桌面小工具程式碼
+            </button>
+            <button id="btnDownloadWidgetJs" type="button" class="btn-secondary-full">
+              ⬇️ 下載 .js 腳本檔（可 AirDrop 傳至 iPhone）
+            </button>
+          </div>
+          <div id="widgetCopyMsg" class="sync-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./js/shift-engine.js?v=20261213v7"></script>
+  <script src="./js/widget-template.js?v=20261213v7"></script>
+  <script src="./js/app.js?v=20261213v7"></script>
+</body>
+</html>
